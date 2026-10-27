@@ -1,0 +1,9 @@
+# downloaded binary, model weights, backends, and runtime state
+bin/
+models/
+backends/
+cache/
+configuration/
+data/
+# generated audio and logs
+out/

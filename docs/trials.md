@@ -1,0 +1,52 @@
+# Trials
+
+Machine: Apple M1, 16 GB, macOS (Darwin 25.5). LocalAI v4.12.1. Date: 2026-10-27.
+
+## Setup path
+
+1. **Docker/podman image (failed).** `localai/localai:latest-cpu` is linux/amd64 only. Under
+   emulation on arm64 the Go runtime crashed immediately. Use the native binary instead.
+2. **Native binary (works).** `local-ai-v4.12.1-darwin-arm64` from the GitHub release.
+   Models and backends install from the LocalAI gallery (`local-ai models install <name>`);
+   backends are OCI images pulled on demand (metal variants on Apple Silicon).
+3. **Restart after installs.** The server does not see a backend installed after it started
+   (`Backend not found: sherpa-onnx` -> 500). Run `scripts/serve.sh` again.
+
+## Renders
+
+Request: `POST /tts` with `{"model": ..., "input": ...}`. Script is about 110 s of speech.
+
+| Voice | Model name | Backend | Result |
+|---|---|---|---|
+| Piper Amy | `vits-piper-en_US-amy-sherpa` | sherpa-onnx | OK, 22.05 kHz, about 13 s to render |
+| Kokoro (`af_heart`) | `kokoro` | kokoro (python, Metal) | OK, 24 kHz, about 40 s first run including load |
+| Qwen3-TTS voice design | `qwen3-tts-cpp-1.7b-voicedesign-q4` | qwen3-tts-cpp | **Crash**, see below |
+
+Each of the first two was rendered from `story.txt` and from `story_phonetic.txt`.
+
+## Phonetic respelling
+
+TTS engines mispronounce invented names. Respelling in the text fixes it without any
+engine config. Substitutions used: Tidus->Teedus, aeon->ayeon, Yuna->Yoona, Kimahri->Kimarri,
+Auron->Awron, Jecht->Jekt, Yu Yevon->Yoo Yeevon, Spira->Speera, fayth->faith, blitzball->blitz ball.
+Zanarkand, Lulu and Wakka were left alone. Judged by ear: "kinda works out good".
+
+## Known issue: Qwen3-TTS crash
+
+The metal `qwen3-tts-cpp` backend segfaults right after loading the model
+(`Backend process exited unexpectedly ... exitCode=2 stderr="fault 0x800"`, client sees
+`rpc error: code = Unavailable ... EOF`). Same with short input and with `gpu_layers: 0`.
+The backend binary itself starts and listens fine, so the crash is in model load.
+Suspected prebuilt Metal library vs M1; unconfirmed. Untried: other Qwen3 variants,
+`pocket-tts`, `fish-speech-s2-pro`, other Kokoro voices (set `voice` in the request or model YAML).
+
+## Other voices in the gallery
+
+`local-ai models list | grep -iE 'tts|kokoro|piper'`. Piper: 24 `vits-piper-*-sherpa`
+(en_US/en_GB/es/fr/de/it). Small: kokoro, kokoros, pocket-tts, magpie-tts-cpp, neutts-air.
+Large/expressive: qwen3-tts-*, fish-speech-s2-pro, vibevoice, omnivoice-cpp, moss-tts-cpp.
+
+## Notes
+
+- `local-ai models install` also creates `cache/`, `configuration/`, `data/` in the cwd; ignored.
+- No weights, binaries or audio are committed. `scripts/setup.sh` re-downloads everything.
