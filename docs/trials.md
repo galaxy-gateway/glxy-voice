@@ -57,6 +57,18 @@ Suspected prebuilt Metal library vs M1; unconfirmed. Untried: other Qwen3 varian
   https://huggingface.co/kyutai/pocket-tts and run `uvx hf auth login`, then pass an absolute
   WAV path as `voice`. Untested past that point.
 
+## Script fixes verified (2026-11-18)
+
+After the port, fail-fast, `VOICE` and setup changes (v0.2.0), checked on main with llama-server
+still running on `127.0.0.1:8080`:
+
+- `scripts/serve.sh` reports ready; `lsof` shows LocalAI on `127.0.0.1:8081` only.
+- The first request after the restart succeeds (Kokoro, 24 kHz WAV), with no throwaway request.
+- `VOICE=am_onyx` with Kokoro gives a different file and duration from the default voice
+  (25.3 s against 28.6 s for the same text). `VOICE=marius` with pocket-tts renders too.
+- Not verified: a full `scripts/setup.sh` run from a clean checkout (the checksum logic was tested
+  against the existing v4.12.1 binary only), a real-binary startup timeout, and voice quality by ear.
+
 ## Other voices in the gallery
 
 `local-ai models list | grep -iE 'tts|kokoro|piper'`. Piper: 24 `vits-piper-*-sherpa`

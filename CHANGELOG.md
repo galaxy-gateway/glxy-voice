@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.2.0 - 2026-11-18
+
+- fix: LocalAI binds `127.0.0.1:8081` (override with `PORT`) instead of all interfaces on 8080,
+  which collided with a local llama-server and caused intermittent 404s (#1)
+- fix: `scripts/serve.sh` exits non-zero with the log tail if LocalAI is not ready in 60 s (#4)
+- feat: `VOICE` env var in `scripts/tts.sh` for per-request voices and cloning (#2)
+- feat: `scripts/setup.sh` installs pocket-tts (#3) and verifies the binary checksum (#5)
+
+## 0.1.0 - 2026-10-27
+
+- LocalAI TTS proof of concept: setup, serve, tts and trial scripts, trial notes
