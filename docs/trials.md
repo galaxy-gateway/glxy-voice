@@ -47,8 +47,9 @@ Suspected prebuilt Metal library vs M1; unconfirmed. Untried: other Qwen3 varian
   silently rendered `af_heart` five times (different hashes, same voice; check by ear or by
   duration). Use `{"model":"kokoro","voice":"am_onyx","input":...}`. Male voices rendered:
   `am_michael am_onyx am_adam am_fenrir bm_george`. Needs a human listen to rank.
-- **First request after a server start can fail** (404 `File Not Found` or curl 000).
-  Send a throwaway request, then retry.
+- **Requests to `localhost:8080` sometimes failed** (404 `File Not Found` or curl 000). Cause: a
+  local llama-server already held `127.0.0.1:8080`, so `localhost` hit llama-server over IPv4 and
+  LocalAI over IPv6. Fix: LocalAI now binds `127.0.0.1:8081` and the scripts use that address.
 - **pocket-tts** (`local-ai models install pocket-tts`): works, 24 kHz. `voice` per request picks
   a catalog voice; male ones rendered: `marius javert jean charles paul george michael`.
   **Cloning from a local WAV fails** (HTTP 500, "could not download the weights for the model

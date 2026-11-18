@@ -6,7 +6,7 @@ narrating a short summary of the Final Fantasy X story. macOS Apple Silicon only
 ```
 gh auth status            # setup.sh downloads the release with gh
 scripts/setup.sh          # binary + Piper (Amy) and Kokoro voices; no weights are committed
-scripts/serve.sh          # LocalAI on :8080
+scripts/serve.sh          # LocalAI on 127.0.0.1:8081 (override with PORT=...)
 scripts/run-trials.sh     # writes out/*.wav
 afplay out/ffx_phonetic_kokoro.wav
 ```
