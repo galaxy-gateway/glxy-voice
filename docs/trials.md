@@ -40,6 +40,22 @@ The backend binary itself starts and listens fine, so the crash is in model load
 Suspected prebuilt Metal library vs M1; unconfirmed. Untried: other Qwen3 variants,
 `pocket-tts`, `fish-speech-s2-pro`, other Kokoro voices (set `voice` in the request or model YAML).
 
+## Voices and cloning (2026-10-28)
+
+- **Kokoro voice is per request only.** The backend reads `request.voice` (default `af_heart`);
+  `parameters.voice` in the model YAML is ignored. A first attempt with one YAML per voice
+  silently rendered `af_heart` five times (different hashes, same voice; check by ear or by
+  duration). Use `{"model":"kokoro","voice":"am_onyx","input":...}`. Male voices rendered:
+  `am_michael am_onyx am_adam am_fenrir bm_george`. Needs a human listen to rank.
+- **First request after a server start can fail** (404 `File Not Found` or curl 000).
+  Send a throwaway request, then retry.
+- **pocket-tts** (`local-ai models install pocket-tts`): works, 24 kHz. `voice` per request picks
+  a catalog voice; male ones rendered: `marius javert jean charles paul george michael`.
+  **Cloning from a local WAV fails** (HTTP 500, "could not download the weights for the model
+  with voice cloning"): the cloning weights are gated. Accept the terms at
+  https://huggingface.co/kyutai/pocket-tts and run `uvx hf auth login`, then pass an absolute
+  WAV path as `voice`. Untested past that point.
+
 ## Other voices in the gallery
 
 `local-ai models list | grep -iE 'tts|kokoro|piper'`. Piper: 24 `vits-piper-*-sherpa`
