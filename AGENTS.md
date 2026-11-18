@@ -6,7 +6,7 @@ Local TTS proof of concept using LocalAI on macOS Apple Silicon. Read `docs/tria
 
 - `scripts/setup.sh`: download the LocalAI binary into `bin/` and install the Piper and Kokoro voices
 - `scripts/serve.sh`: start LocalAI on 127.0.0.1:8081 (re-run after installing any model or backend)
-- `scripts/tts.sh MODEL TEXTFILE OUT.wav [INSTRUCTIONS]`: render one file
+- `[VOICE=name-or-wav-path] scripts/tts.sh MODEL TEXTFILE OUT.wav [INSTRUCTIONS]`: render one file
 - `scripts/run-trials.sh`: reproduce all renders into `out/`
 
 ## Rules

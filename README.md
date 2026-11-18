@@ -13,5 +13,7 @@ afplay out/ffx_phonetic_kokoro.wav
 
 One-off request: `scripts/tts.sh kokoro story.txt out/x.wav`
 
+With a voice: `VOICE=am_onyx scripts/tts.sh kokoro story.txt out/x.wav`. For pocket-tts, `VOICE` may be a catalog voice name or an absolute path to a WAV for cloning (cloning needs gated weights, see docs/trials.md).
+
 - `story.txt` is the plain script; `story_phonetic.txt` respells names (Teedus, ayeon) so the voices say them right.
 - Trial log, findings and troubleshooting: [docs/trials.md](docs/trials.md)
