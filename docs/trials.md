@@ -69,6 +69,25 @@ still running on `127.0.0.1:8080`:
 - Not verified: a full `scripts/setup.sh` run from a clean checkout (the checksum logic was tested
   against the existing v4.12.1 binary only), a real-binary startup timeout, and voice quality by ear.
 
+## Latency for conversation (2026-11-19)
+
+One short sentence ("Sure, I can take a look at that for you right now.", about 3 s of audio)
+through `scripts/tts.sh`, two requests per model in sequence, wall time including curl:
+
+| Model | First request | Second request |
+|---|---|---|
+| `vits-piper-en_US-amy-sherpa` | 3.9 s | 0.8 s |
+| `kokoro` | 4.0 s | 1.3 s |
+| `pocket-tts` | 4.5 s | 1.4 s |
+
+- Warm, every model renders faster than real time, so speaking a reply sentence by sentence is
+  feasible on this machine.
+- The slow first request happened for each model in turn, including two that had been used since
+  the server started. That suggests a reload when switching models; cause not confirmed
+  (tracked in issue 13).
+- The server's swagger document also lists `/v1/audio/speech`, `/v1/audio/voices` and
+  `/api/voice-profiles/{id}/audio`. None tested yet (issue 14).
+
 ## Other voices in the gallery
 
 `local-ai models list | grep -iE 'tts|kokoro|piper'`. Piper: 24 `vits-piper-*-sherpa`

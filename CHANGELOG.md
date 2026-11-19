@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2026-11-19
+
+- docs: renamed to glxy-voice and moved to the galaxy-gateway org; the purpose is now a locally
+  generated voice for Galaxy agents (#10)
+- docs: recorded one-sentence latency per model and the roadmap issues
+
 ## 0.2.0 - 2026-11-18
 
 - fix: LocalAI binds `127.0.0.1:8081` (override with `PORT`) instead of all interfaces on 8080,
