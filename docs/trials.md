@@ -98,3 +98,117 @@ Large/expressive: qwen3-tts-*, fish-speech-s2-pro, vibevoice, omnivoice-cpp, mos
 
 - `local-ai models install` also creates `cache/`, `configuration/`, `data/` in the cwd; ignored.
 - No weights, binaries or audio are committed. `scripts/setup.sh` re-downloads everything.
+
+## Speech to text with whisper (2026-12-14)
+
+Issue 16. LocalAI v4.12.1, `whisper` backend (metal), models `whisper-base-en` (`ggml-base.en.bin`,
+141 MB) and `whisper-small-en` (`ggml-small.en.bin`, 465 MB) from the gallery. Request:
+`POST /v1/audio/transcriptions` (multipart `model`, `file`) through `scripts/stt.sh`.
+Reproduce with `scripts/stt-trials.sh` against a warm server.
+
+### Fixtures are synthetic
+
+`fixtures/stt/refs.tsv` has 8 utterances: 3 short commands, 2 with code terms, 1 with names,
+1 long thought and 1 long sentence with names and tech terms. **The audio is synthetic**: no human
+was available to record, so `scripts/stt-trials.sh` renders each line with Kokoro, varying the
+voice (`af_heart am_onyx bf_emma am_michael bm_george af_bella`) into `out/stt/` (gitignored).
+TTS speech is cleaner than a person at a desk mic, so these WER numbers are a lower bound and only
+indicative. **Human recordings should be added** (same ids, references in the same file) before
+relying on the comparison. One artefact already shows: both models heard "he moved" for the
+reference "we moved", which is most likely how Kokoro rendered it, not a whisper error.
+
+Fixture lengths against the 2 / 5 / 10 s ask: short commands 2.6 to 3.0 s, code and names 6.1 s,
+long 10.4 and 12.6 s.
+
+### Latency
+
+Wall time per request including curl and python startup (same convention as the TTS table), after
+one warm-up request per model, 3 runs each, min / median. **This machine was not idle**: another
+session was compiling. Load average was 15 when the run started and 120 when it ended; base.en ran
+first and small.en second, so small.en was measured under heavier load. Treat the gap between the
+models as an upper bound. An idle-machine run is still to do.
+
+| Utterance | Audio | base.en | small.en |
+|---|---|---|---|
+| short commands (3) | 2.6 to 3.0 s | 1.06 to 1.28 / 1.17 to 1.55 s | 1.61 to 2.06 / 1.97 to 2.29 s |
+| code and names (3) | 6.1 s | 1.15 to 1.50 / 1.27 to 1.88 s | 1.60 to 2.28 / 1.79 to 2.52 s |
+| long thought | 12.6 s | 1.87 / 1.97 s | 2.94 / 3.27 s |
+| long with names | 10.4 s | 1.46 / 1.50 s | 3.39 / 3.57 s |
+
+- About 1 s is a floor for base.en even on short audio (whisper works in 30 s windows), so short
+  commands do not get proportionally faster.
+- small.en measured roughly 0.6 to 2 s more per utterance than base.en (confounded by the rising
+  load, see above).
+- First request after a server start: about 3.7 s for base.en (cold load, at load above 120).
+
+### Word error rate
+
+`scripts/wer.py` (stdlib): Levenshtein over words after lowercasing and dropping punctuation.
+
+| Model | Corpus WER, plain | Corpus WER, camelCase split |
+|---|---|---|
+| base.en | 5/129 = 3.9% | 5/129 = 3.9% |
+| small.en | 8/129 = 6.2% | 1/129 = 0.8% |
+
+- The camelCase split was added after the first scoring, because small.en wrote
+  `fetchUserToLoadProfile` and `cargoClippy` for "fetch user to load profile" and "cargo clippy".
+  The words are right but merged into identifiers; that matters for a voice-to-agent pipeline even
+  though the split scoring forgives it. Hyphens are split the same way ("speech-to-text"). Joined
+  words are not: base.en's "local host" for "localhost" still counts as an error.
+- base.en errors: "poll request" for "pull request", "local host", "Chivon" for "Siobhan", and
+  "he moved". small.en errors: "he moved" only.
+
+### Both models resident, no reload
+
+`scripts/serve.sh` now passes `--max-active-backends 0`. That is LocalAI's default, pinned so
+nobody switches on single-active-backend mode; it does not by itself explain or fix the reload seen
+in issue 13. After warm-up, four turns of `tts.sh` (Kokoro) then `stt.sh` (base.en) logged no
+new `BackendLoader starting` line and the backend PIDs stayed the same (Kokoro, whisper base.en and
+whisper small.en all running at once).
+
+Six alternating turns, short reply sentence through Kokoro then a 2.6 s command through base.en.
+The machine stayed busy (load average 63 to 82), and a second copy of the same loop was
+accidentally running against the server at the same time, so read the shape rather than the
+absolute numbers; a clean single run is still to do:
+
+| Turn | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| `tts.sh` kokoro | 3.01 s | 1.47 s | 1.53 s | 1.33 s | 2.03 s | 1.20 s |
+| `stt.sh` base.en | 1.54 s | 0.76 s | 1.40 s | 0.97 s | 0.91 s | 0.83 s |
+
+No turn shows the 4 s switch cost from issue 13, no new `BackendLoader starting` line was logged,
+and `ps` afterwards showed the three backend processes with the start times (14:10 to 14:11) they
+had before the runs at 14:23. (The in-loop PID comparison did not print in that ad hoc run; it did
+pass inside `scripts/stt-trials.sh`.) The slower first turn is after a
+pause of several minutes; at heavy load (119) an earlier four-turn run showed Kokoro at 3.5 to 7.7 s
+per turn with no reload either (see memory below).
+
+Kokoro warm, one short sentence, 5 runs at load about 12: alone 1.05 to 1.82 s (median 1.14 s);
+after whisper base.en loaded 1.18 to 1.86 s (median 1.27 s). The difference is within noise.
+
+Memory (RSS): whisper base.en 187 MB, whisper small.en 556 to 570 MB, Kokoro (python) 867 MB in
+one sample. In another sample, at load 119 on this 16 GB machine, Kokoro's RSS read 31 MB and its
+renders took 3.5 to 7.7 s; paging is a plausible cause but unconfirmed. A real deployment loads
+only the chosen whisper model.
+
+### Setup notes
+
+- The final `scripts/setup.sh` was not re-run end to end: a rerun hit a GitHub download stream
+  error that left a partial `bin/local-ai` (setup.sh downloads straight over the binary and
+  `set -e` exits before the checksum check removes it). The pinned-hash block was run on its own
+  and passed. Delete `bin/local-ai` and re-run setup if a download is interrupted.
+
+- Both weights matched the gallery sha256; `scripts/setup.sh` now checks them again against pinned
+  hashes. The backend OCI images are not hash-checked by the script; LocalAI's default backend gallery
+  config names a signature identity, but that verification was not confirmed here.
+- On a fresh install the first Kokoro request failed (`grpc service not ready` after about 38 s,
+  HTTP 500) under heavy machine load and succeeded on retry (18.7 s cold load). Cause unconfirmed;
+  warm the server with one `tts.sh` before `scripts/stt-trials.sh`.
+
+### Recommendation (a person picks)
+
+Default to **base.en** for conversation: about 1.2 to 2 s per utterance and 3.9% WER on these
+fixtures, with its errors on names and joined words. small.en is the better transcriber here
+(0.8% with identifier merging forgiven, and it got "Siobhan" and "pull request") at up to 1.5 to
+2 times the latency on this busy machine, and it tends to write code terms as camelCase identifiers. If the agent mostly hears
+code talk and names, small.en is worth the extra second; re-check both on human recordings first.
