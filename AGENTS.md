@@ -6,10 +6,13 @@ The repo is `galaxy-gateway/glxy-voice` (formerly `codyaverett/local-voice`).
 
 ## Commands
 
-- `scripts/setup.sh`: download the LocalAI binary into `bin/` and verify its checksum, and install the Piper, Kokoro and pocket-tts voices
+- `scripts/setup.sh`: download the LocalAI binary into `bin/` and verify its checksum, and install the Piper, Kokoro and pocket-tts voices and the whisper `base.en` and `small.en` speech-to-text models
 - `scripts/serve.sh`: start LocalAI on 127.0.0.1:8081 (re-run after installing any model or backend)
 - `[VOICE=name-or-wav-path] scripts/tts.sh MODEL TEXTFILE OUT.wav [INSTRUCTIONS]`: render one file
+- `[MODEL=whisper-base-en] scripts/stt.sh IN.wav`: print the transcript of one WAV
 - `scripts/run-trials.sh`: reproduce all renders into `out/`
+- `scripts/stt-trials.sh`: render the synthetic STT fixtures, then time and score (WER) each whisper model and alternate STT with TTS
+- `scripts/wer.py --test`: self-check of the word error rate script
 
 ## Rules
 
@@ -19,4 +22,5 @@ The repo is `galaxy-gateway/glxy-voice` (formerly `codyaverett/local-voice`).
 - Keep `story.txt` (plain) and `story_phonetic.txt` (respelled names) in sync when editing the story. Phonetic spellings are listed in `docs/trials.md`.
 - The `qwen3-tts-cpp` backend segfaults on load on M1; do not retry without a new idea, and log any new trial in `docs/trials.md`.
 - Latency matters as much as quality here. When trying a model or setting, record the warm time to render one short sentence in `docs/trials.md`.
+- Keep whisper and Kokoro resident together: never start LocalAI with `--single-active-backend` or `--max-active-backends 1`.
 - No automated tests; verification is rendering a WAV and checking the HTTP status and `file` output. Audio quality needs a human listen (`afplay`).

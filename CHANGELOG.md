@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 - 2026-12-14
+
+- feat: local speech-to-text. `scripts/setup.sh` installs the whisper backend with `base.en` and
+  `small.en` (sha256-checked), `scripts/stt.sh` transcribes a WAV through
+  `/v1/audio/transcriptions`, and `scripts/serve.sh` keeps whisper and Kokoro loaded together
+  (`--max-active-backends 0`) (#16)
+- feat: synthetic STT fixtures (`fixtures/stt/refs.tsv`), `scripts/wer.py` and
+  `scripts/stt-trials.sh` for latency and word error rate per model; results in docs/trials.md
+
 ## 0.3.0 - 2026-11-19
 
 - docs: renamed to glxy-voice and moved to the galaxy-gateway org; the purpose is now a locally

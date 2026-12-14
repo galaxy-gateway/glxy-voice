@@ -1,0 +1,8 @@
+cmd-tests	af_heart	Open the terminal and run the tests.
+cmd-logs	am_onyx	Pause the build and show me the logs.
+cmd-branch	bf_emma	Switch to the main branch and pull.
+names-review	am_michael	Ask Priya and Mateo to review Cody's pull request before Thursday's demo.
+code-clippy	bm_george	Rename the async function fetch user to load profile, then run cargo clippy.
+code-curl	af_bella	Check the JSON config, then curl the localhost endpoint and grep the stack trace.
+long-plan	af_heart	I was thinking we could split the voice work into two parts. First, get speech to text running on this laptop, then stream the replies back one sentence at a time, so it feels like a real conversation.
+long-names	am_onyx	Yesterday Siobhan told Kenji that the Kubernetes cluster in Frankfurt was running out of memory, so we moved the Postgres replica to the new node and restarted the worker pods.
