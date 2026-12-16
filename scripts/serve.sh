@@ -12,15 +12,16 @@ nohup ./bin/local-ai run --models-path ./models --backends-path ./backends --add
 pid=$!
 warmup() {
   [ "${SKIP_WARMUP:-0}" = 1 ] && return 0
-  local tts=${TTS_MODEL:-kokoro} stt=${STT_MODEL:-whisper-base-en} wav
-  wav=$(mktemp -t glxy-voice-warm).wav
+  local tts=${TTS_MODEL:-kokoro} stt=${STT_MODEL:-whisper-base-en} dir wav
+  dir=$(mktemp -d) || { echo "warning: no temp dir, skipping warm-up" >&2; return 0; }
+  wav=$dir/warm.wav   # whisper wants the .wav extension
   # Speech first; its own audio then warms speech to text. Failures only warn.
   curl -sf -m 120 -o "$wav" "127.0.0.1:$PORT/v1/audio/speech" -H 'Content-Type: application/json' \
     -d "{\"model\":\"$tts\",\"input\":\"Warming up.\"}" \
-    && echo "warmed $tts" || { echo "warning: could not warm $tts" >&2; rm -f "$wav"; return 0; }
+    && echo "warmed $tts" || { echo "warning: could not warm $tts" >&2; rm -rf "$dir"; return 0; }
   curl -sf -m 120 -o /dev/null "127.0.0.1:$PORT/v1/audio/transcriptions" -F "model=$stt" -F "file=@$wav" \
     && echo "warmed $stt" || echo "warning: could not warm $stt" >&2
-  rm -f "$wav"
+  rm -rf "$dir"
 }
 for _ in $(seq 60); do
   curl -sf -m 2 "127.0.0.1:$PORT/readyz" >/dev/null && { echo "LocalAI ready on 127.0.0.1:$PORT"; warmup; exit 0; }
