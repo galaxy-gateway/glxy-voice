@@ -7,7 +7,7 @@ The repo is `galaxy-gateway/glxy-voice` (formerly `codyaverett/local-voice`).
 ## Commands
 
 - `scripts/setup.sh`: download the LocalAI binary into `bin/` and verify its checksum, and install the Piper, Kokoro and pocket-tts voices and the whisper `base.en` and `small.en` speech-to-text models
-- `scripts/serve.sh`: start LocalAI on 127.0.0.1:8081 (re-run after installing any model or backend)
+- `scripts/serve.sh`: start LocalAI on 127.0.0.1:8081 and warm kokoro and whisper-base-en (`SKIP_WARMUP=1` skips it) (re-run after installing any model or backend)
 - `[VOICE=name-or-wav-path] scripts/tts.sh MODEL TEXTFILE OUT.wav [INSTRUCTIONS]`: render one file
 - `[MODEL=whisper-base-en] scripts/stt.sh IN.wav`: print the transcript of one WAV
 - `scripts/run-trials.sh`: reproduce all renders into `out/`

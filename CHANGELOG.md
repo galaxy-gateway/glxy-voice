@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 - 2026-12-16
+
+- feat: `scripts/serve.sh` warms kokoro and whisper-base-en once the server is ready, so the first
+  spoken turn does not pay the backend load (kokoro 13.9 s cold, 1.5 s after the warm-up).
+  `SKIP_WARMUP=1` skips it; `TTS_MODEL` and `STT_MODEL` pick the models
+- docs: recorded the `kokoros`, `pocket-tts` and magpie trials, none of which work on Apple Silicon
+
 ## 0.4.0 - 2026-12-14
 
 - feat: local speech-to-text. `scripts/setup.sh` installs the whisper backend with `base.en` and

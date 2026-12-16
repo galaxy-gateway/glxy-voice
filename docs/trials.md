@@ -88,6 +88,23 @@ through `scripts/tts.sh`, two requests per model in sequence, wall time includin
 - The server's swagger document also lists `/v1/audio/speech`, `/v1/audio/voices` and
   `/api/voice-profiles/{id}/audio`. None tested yet (issue 14).
 
+## Faster voices tried (2026-12-16)
+
+Looking for something quicker than kokoro (warm 1.3 to 2.2 s for "Sure, I can take a look at that
+for you right now.", cold 13.9 s right after a server start).
+
+| Model | Result |
+|---|---|
+| `kokoros` | Not installable: no darwin/arm64 image (`no child with platform darwin/arm64` for `local-ai-backends:master-cpu-kokoros`). x86 only. |
+| `pocket-tts` | Backend does not start: `ImportError` loading scipy's `_spropack…darwin.so` from `backends/metal-pocket-tts/venv`. Every request returns 500, then 503 while the load is in cooldown. The 2026-11-19 timings above predate this. |
+| `magpie-tts-cpp-357m-q8_0` | Installs (the gallery entry creates a model named `magpie-tts-cpp-357m-f16` with the f16 gguf) and the Metal backend loads, but a request never returns: 3 requests timed out at 180 s, backend at about 190% CPU for over 9 minutes. It also slowed kokoro to 2.6 to 3.0 s while it ran. Removed. |
+
+Piper (`vits-piper-en_US-amy-sherpa`) stays the fastest warm option (0.8 to 1.2 s); kokoro is the
+best voice that runs reliably.
+
+`scripts/serve.sh` now warms kokoro and whisper-base-en after the server is ready (`SKIP_WARMUP=1`
+skips it). First requests after a restart: kokoro 1.5 s, whisper 1.2 s.
+
 ## Other voices in the gallery
 
 `local-ai models list | grep -iE 'tts|kokoro|piper'`. Piper: 24 `vits-piper-*-sherpa`
