@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 - 2026-12-16
+
+- fix: the `serve.sh` warm-up made its temp file with `mktemp -t` and then used a different path
+  (`.wav` added), so each restart leaked one file, and GNU `mktemp` rejects the template and would
+  end the script with an error. It now uses a temp directory and removes it (#20)
+
 ## 0.5.0 - 2026-12-16
 
 - feat: `scripts/serve.sh` warms kokoro and whisper-base-en once the server is ready, so the first
