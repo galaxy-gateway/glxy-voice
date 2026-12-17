@@ -52,6 +52,15 @@ def text_of(path):
     return text
 
 
+def default_root():
+    # An explicit CARAMEL_ROOT is resolved from the cwd. The default sits next to this script,
+    # so the model is found when the script is started from another directory.
+    override = os.environ.get("CARAMEL_ROOT")
+    if override:
+        return Path(override).resolve()
+    return Path(__file__).resolve().parent.parent / "backends" / "caramel-2"
+
+
 def abs_out(path):
     # caramel's generate() keeps only the file name unless the path is absolute
     dest = Path(path)
@@ -63,7 +72,7 @@ def abs_out(path):
 def load_engine():
     import platform
 
-    root = Path(os.environ.get("CARAMEL_ROOT", "backends/caramel-2")).resolve()
+    root = default_root()
     weights = root / "weights" / "model.safetensors"
     if not weights.is_file():
         die(f"the model isn't in {root / 'weights'}. Run CARAMEL=1 scripts/setup.sh.")
@@ -82,11 +91,13 @@ def load_engine():
 
 
 def generate(engine, text, dest, voice, tone, best, seed, steps):
-    _path, duration, elapsed = engine.generate(
+    # A path that does not end in .wav is rewritten by generate(); return that path.
+    path, duration, elapsed = engine.generate(
         text, voice=voice, seed=seed, steps=steps, style=tone,
         output=dest, best_of=best,
     )
     print(f"generate_s={elapsed:.2f} audio_s={duration:.2f}", flush=True)
+    return Path(path)
 
 
 def time_stream(engine, mod, text, voice, tone, dest):
@@ -122,31 +133,44 @@ def time_stream(engine, mod, text, voice, tone, dest):
 
 def speak_one(engine, mod, text, out, voice, tone, best, seed, steps):
     dest = abs_out(out)
-    generate(engine, text, dest, voice, tone, best, seed, steps)
+    path = generate(engine, text, dest, voice, tone, best, seed, steps)
     if os.environ.get("WARM") == "1":
-        generate(engine, text, dest, voice, tone, best, seed, steps)
+        path = generate(engine, text, dest, voice, tone, best, seed, steps)
     if os.environ.get("TTFA") == "1":
         time_stream(engine, mod, text, voice, tone, dest)
+    print(f"wrote={path}", flush=True)
 
 
 def speak_fixtures(engine, refs, outdir, voice, tone, best, seed, steps):
     outdir = Path(outdir)
     outdir.mkdir(parents=True, exist_ok=True)
+    failed = False
     for line in Path(refs).read_text().splitlines():
         if not line.strip():
             continue
         parts = line.split("\t")
         if len(parts) < 3:
-            die(f"bad fixture line: {line}")
+            print(f"FAILED fixture: bad line: {line}", flush=True)
+            failed = True
+            continue
         uid, text = parts[0], "\t".join(parts[2:]).replace("\n", " ").strip()
         dest = abs_out(outdir / f"{uid}.wav")
         if dest.is_file() and dest.stat().st_size > 0:
             print(f"skip {uid}", flush=True)
             continue
         if not text:
-            die(f"there is no text to speak for {uid}")
+            print(f"FAILED {uid}: there is no text to speak", flush=True)
+            failed = True
+            continue
         print(f"{uid}", flush=True)
-        generate(engine, text, dest, voice, tone, best, seed, steps)
+        try:
+            generate(engine, text, dest, voice, tone, best, seed, steps)
+        except (Exception, SystemExit) as exc:
+            failed = True
+            detail = exc.args[0] if exc.args else exc
+            print(f"FAILED {uid}: {detail}", flush=True)
+    if failed:
+        raise SystemExit(1)
 
 
 def main():

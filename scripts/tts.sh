@@ -13,10 +13,24 @@ if [ "$model" = caramel ]; then
   if [ -n "$instr" ]; then
     echo "caramel reads TONE and pause tokens in the text; ignoring the instructions argument" >&2
   fi
-  VOICE=${VOICE:-caramel-2-female} TONE=${TONE:-normal} BEST_OF=${BEST_OF:-1} \
-    SEED=${SEED:-697} STEPS=${STEPS:-16} CARAMEL_ROOT=$root \
-    "$py" "$(dirname "$0")/caramel-speak.py" "$text" "$out"
-  file "$out"
+  # CARAMEL_ROOT, when unset, is resolved from caramel-speak.py's own path.
+  err=$(mktemp)
+  if ! log=$(VOICE=${VOICE:-caramel-2-female} TONE=${TONE:-normal} BEST_OF=${BEST_OF:-1} \
+    SEED=${SEED:-697} STEPS=${STEPS:-16} \
+    "$py" "$(dirname "$0")/caramel-speak.py" "$text" "$out" 2>"$err"); then
+    cat "$err" >&2
+    rm -f "$err"
+    exit 1
+  fi
+  cat "$err" >&2
+  rm -f "$err"
+  printf '%s\n' "$log"
+  wrote=$(printf '%s\n' "$log" | sed -n 's/^wrote=//p' | tail -n 1)
+  if [ -z "$wrote" ] || [ ! -s "$wrote" ]; then
+    echo "caramel did not write a wav (asked for $out)" >&2
+    exit 1
+  fi
+  file "$wrote"
   exit 0
 fi
 python3 -c 'import json,sys;d={"model":sys.argv[1],"input":open(sys.argv[2]).read().replace("\n"," ")}

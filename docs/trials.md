@@ -308,6 +308,10 @@ from Cloudy's published figures.
 | pocket-tts | resident after `serve.sh` | to measure | to measure | `/tts` returns the finished file | to measure | to measure |
 | caramel, `BEST_OF=1` | to measure | to measure | to measure | second `ttfa_s` from `stream()` | to measure | to measure |
 
+Kokoro and pocket-tts timings are the wall time of `scripts/tts.sh`, including the HTTP round trip.
+Caramel's generate columns are `generate()` only. Load is the separate `load_s` line, and it is not
+inside `generate_s`. Read those columns as different measurements.
+
 Cloudy published, on an M3 Pro, after load: about 0.2 s to the first streamed audio, up to 5.3 GB
 of memory, and 3.60% words wrong on their own 90-passage set. Those are their figures.
 
