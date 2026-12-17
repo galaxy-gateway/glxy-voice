@@ -229,3 +229,174 @@ fixtures, with its errors on names and joined words. small.en is the better tran
 (0.8% with identifier merging forgiven, and it got "Siobhan" and "pull request") at up to 1.5 to
 2 times the latency on this busy machine, and it tends to write code terms as camelCase identifiers. If the agent mostly hears
 code talk and names, small.en is worth the extra second; re-check both on human recordings first.
+
+## Caramel-2 (2026-12-17)
+
+Issue 23. [Caramel-2](https://github.com/naklecha/caramel-2) by [Cloudy](https://cloudy.so)
+(naklecha), Apache 2.0. It is a 1.1B English text-to-speech model with two voices
+(`caramel-2-female`, `caramel-2-male`), six tones, and 48 kHz WAV output. The weights are the
+Hugging Face repo `naklecha/caramel-2` at revision `c9d3330b16626cbbf49339387c67386326aed792`:
+`config.json`, `tokenizer.json`, `model.safetensors`, `vocoder.safetensors`, `voices.safetensors`.
+`CARAMEL=1 scripts/setup.sh` downloads those files and checks sha256. Nothing is committed.
+The same command downloads `LICENSE` and `NOTICE` into `backends/caramel-2/`. Any redistribution
+of the model or a build of it has to keep both files and credit Cloudy (https://cloudy.so), as
+NOTICE states under Apache 2.0 section 4(d). NOTICE also records that the model is distilled
+from VoxCPM2 by OpenBMB, itself Apache 2.0.
+
+The MLX engine is `caramel.py` at `f44268ee688ffb1d857c65905e0e35a5e5dd30f8` (Python 3.12, `uv`,
+`mlx==0.32.5`). It runs on Apple Silicon. The community PyTorch port is
+[sdz-1997/caramel-2](https://github.com/sdz-1997/caramel-2) `caramel_torch.py` at
+`de2043aad9fbc93d0c012a2b9e1671dc5b5264f7`. That file's header is the Apache modified-file notice:
+it is a derivative of Cloudy's `caramel.py`, and `stream()` and `web.py` are not in the port.
+Setup installs the MLX requirements on Darwin arm64 and the CPU PyTorch wheels elsewhere.
+An NVIDIA machine gets those CPU wheels too; the port's `requirements-cuda.txt` is not applied.
+
+### What a request can change
+
+`scripts/tts.sh caramel` reads the text file the same way as the LocalAI path (newlines become
+spaces). `VOICE` selects `caramel-2-female` (the default) or `caramel-2-male`. `TONE` selects
+`normal` (the default), `thinking`, `happy`, `excited`, `serious` or `shout`. In `caramel.py` a
+tone other than normal is a parenthetical prefix on the text, for example
+`(warm, smiling, cheerful tone)`, not a separate model. Pause hints are written in the text:
+`<p:200>`, `<p:500>`, `<p:900>`. They are tokenizer ids 73442, 73443 and 73444. `BEST_OF` defaults
+to 1 here so a reply is one take; Caramel's own CLI defaults to 4 and keeps the take it scores
+highest. `SEED` defaults to 697. `STEPS` defaults to 16.
+
+`CARAMEL=1 scripts/run-trials.sh` renders `story.txt` and `story_phonetic.txt` as one request
+each, the same shape as Piper and Kokoro. Cloudy's write-up says long replies are where most of
+the mistakes are, so the comparison below uses one short sentence and the existing short fixtures.
+
+### How to run the comparison
+
+On the Mac, with LocalAI already serving Kokoro, pocket-tts and whisper:
+
+```
+CARAMEL=1 scripts/setup.sh
+scripts/serve.sh
+scripts/compare-voices.sh
+afplay out/compare/caramel-sentence.wav
+```
+
+`scripts/compare-voices.sh` prints, and does not write this file:
+
+- Kokoro and pocket-tts: two calls to `scripts/tts.sh` for "Sure, I can take a look at that for
+  you right now.", wall time including curl. Time to first audio is not available: `/tts` returns
+  the finished WAV.
+- Caramel: one process, load time, then two `generate()` calls (`BEST_OF=1` unless `BEST_OF` is
+  set). The second call is the warm render. `TTFA=1` then calls `CaramelEngine.stream` twice.
+  `stream()` yields every two patches; the source comment calls that 320 ms of audio, and it uses
+  the normal tone, seed 697 and 7 flow steps. The second `ttfa_s` line is the one after the first
+  stream has compiled. The PyTorch port has no `stream`, so it prints `ttfa_s=na`.
+- When LocalAI is up, it renders `fixtures/stt/refs.tsv` and scores whisper with `scripts/wer.py`
+  (`REPEAT` defaults to 3, `MODELS` defaults to both whisper models). Kokoro fixtures use the
+  voice column. Caramel fixtures use `CARAMEL_VOICE` (default `caramel-2-female`) in one process.
+  Pocket-tts fixtures use its default voice, because the column is Kokoro voice names.
+  `ENGINES="caramel"` runs Caramel only.
+
+Each plain `scripts/tts.sh caramel` starts a new process and loads the weights again. The warm
+number is the second `generate_s` from `compare-voices.sh`, not the wall time of a fresh `tts.sh`.
+
+### Results
+
+No Apple Silicon run is recorded here. Leave the cells empty until `scripts/compare-voices.sh`
+has been run on the Mac, and record that machine next to the numbers. Do not fill this table
+from Cloudy's published figures.
+
+| Engine | Load | First generate | Second generate | Time to first audio | Round-trip WER, base.en | Round-trip WER, small.en |
+|---|---|---|---|---|---|---|
+| kokoro | resident after `serve.sh` | to measure | to measure | `/tts` returns the finished file | to measure | to measure |
+| pocket-tts | resident after `serve.sh` | to measure | to measure | `/tts` returns the finished file | to measure | to measure |
+| caramel, `BEST_OF=1` | to measure | to measure | to measure | second `ttfa_s` from `stream()` | to measure | to measure |
+
+Cloudy published, on an M3 Pro, after load: about 0.2 s to the first streamed audio, up to 5.3 GB
+of memory, and 3.60% words wrong on their own 90-passage set. Those are their figures.
+
+### CPU smoke test
+
+Measured on the Linux machine that prepared this change: Linux 6.12.115+ x86_64, 4 CPUs,
+`/proc/cpuinfo` model name "Intel(R) Xeon(R) Processor". Python 3.12.3, torch 2.9.1+cpu,
+`device=cpu`, `OMP_NUM_THREADS=4`. This machine has no Apple Silicon GPU, so the MLX engine
+was not run. LocalAI was not installed, so the whisper round trip was not run. Nobody listened
+to the WAVs.
+
+`CARAMEL=1 scripts/setup.sh` finished and printed `Caramel-2 ready (torch)`. A second run
+kept every checksum (`ok` for the code and the five weight files) and left the existing venv
+in place. The sentence was "Sure, I can take a look at that for you right now." with the
+script defaults `STEPS=16`, `BEST_OF=1`, `SEED=697`, voice `caramel-2-female`, tone `normal`.
+
+| Run | Load | First generate | Second generate | Audio | Time to first audio |
+|---|---|---|---|---|---|
+| `scripts/tts.sh caramel` | 31.69 s | 9.70 s | one call | 2.08 s | `ttfa_s=na` |
+| `ENGINES=caramel scripts/compare-voices.sh` | 8.93 s | 7.72 s | 8.11 s | 2.08 s | `ttfa_s=na` |
+
+The shorter load is the same process start with the weights already in the page cache. The
+second generate is another call in that same process; it was not faster than the first.
+`file` reported RIFF WAVE, Microsoft PCM, 24 bit, mono 48000 Hz. The first file is 99,840
+frames. The `tts.sh` file hashed to
+`7fb45c33e212036ea9e66045c9c9d031d4c295a53e0d160bb9efdbc869887948` and the compare-voices
+file (its second generate) hashed to
+`99baed2a188737e0bb728ed50df39a781017f72a3e4861681e4d32ea661db9e1`. `ttfa_s=na` is the
+port: `caramel_torch.py` has no `stream()`. `compare-voices.sh` then skipped whisper because
+nothing was listening on `127.0.0.1:8081`.
+
+RSS was sampled every 2 seconds during the compare-voices run. The highest sample was
+4,537,028 KiB, during load. Samples while generating were 2,840,076 to 3,092,676 KiB.
+
+`VOICE=caramel-2-male TONE=happy` on "I can't believe you remembered." loaded in 8.23 s and
+generated 1.60 s of audio in 6.15 s, again 24-bit mono 48 kHz. That checks the two env vars
+reach the engine. It is not a listen.
+
+`--fixtures` on the single reference "Open the terminal and run the tests." loaded in 8.78 s
+and generated 2.40 s of audio in 8.70 s. The whisper score of that file was not run.
+
+### Same server and endpoint
+
+Caramel does not sit on the LocalAI port. `local-ai models install` never sees it, and
+`scripts/serve.sh` does not start it or warm it. LocalAI speaks `POST /tts` and
+`POST /v1/audio/speech` on `127.0.0.1:8081` from a Go process with separate backend processes.
+Caramel's `web.py` (MLX only) is its own `ThreadingHTTPServer` on `127.0.0.1:7860`. `POST
+/api/generate` takes JSON `text`, `voice`, `style`, `steps`, `seed` and `best_of`, and the
+handler answers 403 unless the request comes from that page (Host and Origin checked). The
+response is JSON pointing at a file under `generations/`, not a WAV body. One worker thread
+loads and runs the model because the source says MLX arrays belong to the thread that made them.
+
+A shared endpoint would be a new proxy that forwards some models to LocalAI and `caramel` to a
+long-lived `CaramelEngine`. Nothing in either tree does that today. `scripts/tts.sh` is the
+shared command: `caramel` runs the local engine, every other model name is still `POST /tts`.
+
+### Memory next to whisper
+
+From the files that setup checksums, and from `config.json` at the pinned revision:
+
+- `model.safetensors` is 2,201,743,416 bytes. The Hugging Face model metadata lists
+  1,100,845,632 BF16 parameters; twice that is 2,201,691,264 bytes, and the file is 52,152 bytes
+  larger. `vocoder.safetensors` is 182,957,428 bytes, `voices.safetensors` is 1,789,343,
+  `tokenizer.json` is 3,676,772. Together with `config.json` that is about 2.39 GB on disk.
+- `config.json`: sample rate 48,000, `max_length` 8192, backbone hidden size 2048 with 14 layers,
+  a 4-layer residual stack, and a 12-layer encoder and 12-layer flow at hidden size 1024.
+- `caramel.py` calls `mx.set_memory_limit(6 * 1024**3)` and `mx.set_cache_limit(256 * 1024**2)`
+  so MLX will use at most 6 GiB plus a 256 MiB cache.
+
+On the M1, this repo measured whisper base.en at 187 MB RSS, whisper small.en at 556 to 570 MB,
+and Kokoro at 867 MB (see the speech-to-text section; one busy sample showed Kokoro paged down
+to 31 MB). Those RSS figures and Caramel's 6 GiB cap have not been measured in one process tree.
+Peaks of 6 GiB (the cap) plus base.en at 187 MB plus Kokoro at 867 MB are about 7.1 GB before
+the system, which a 16 GB Mac can hold on that arithmetic. Whether the machine stays responsive
+with all three resident is unmeasured. `serve.sh` keeps whisper and Kokoro loaded; Caramel is
+another process on top of that. For a conversation that only needs to listen and speak with
+Caramel, the pair to try is Caramel plus whisper base.en. The PyTorch CPU process in the smoke
+test below is a different runtime; its sampled RSS is recorded there.
+
+### Tone and pause, for agents
+
+The controls are already on `scripts/tts.sh`: `TONE` for the six delivery styles, and the three
+pause tokens typed in the reply. They are cheap to pass through, and they are the whole of what
+the model exposes (there is no separate laugh or breath tag; the write-up says those show up in
+the audio when the line calls for them). A listen still has to decide whether the six tones are
+distinct enough to be worth sending, and the pause tokens are hints. Cloudy measured 145 takes
+and 23 of them landed within 0.1 s of the requested pause. This repo has not listened.
+
+### Keep, default, or drop
+
+Not decided. The engine stays opt-in, and it is not the default, until someone listens on a Mac
+and fills the table above. The three choices in issue 23 are still open.

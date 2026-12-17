@@ -6,9 +6,10 @@ The repo is `galaxy-gateway/glxy-voice` (formerly `codyaverett/local-voice`).
 
 ## Commands
 
-- `scripts/setup.sh`: download the LocalAI binary into `bin/` and verify its checksum, and install the Piper, Kokoro and pocket-tts voices and the whisper `base.en` and `small.en` speech-to-text models
+- `scripts/setup.sh`: download the LocalAI binary into `bin/` and verify its checksum, and install the Piper, Kokoro and pocket-tts voices and the whisper `base.en` and `small.en` speech-to-text models. `CARAMEL=1` also downloads Caramel-2 (pinned revision, sha256-checked, about 2.4 GB) into `backends/caramel-2`; off unless that variable is set. MLX on Apple Silicon, the PyTorch port elsewhere
 - `scripts/serve.sh`: start LocalAI on 127.0.0.1:8081 and warm kokoro and whisper-base-en (`SKIP_WARMUP=1` skips it) (re-run after installing any model or backend)
-- `[VOICE=name-or-wav-path] scripts/tts.sh MODEL TEXTFILE OUT.wav [INSTRUCTIONS]`: render one file
+- `[VOICE=name-or-wav-path] [TONE=name] scripts/tts.sh MODEL TEXTFILE OUT.wav [INSTRUCTIONS]`: render one file. `MODEL=caramel` uses Caramel-2 (`VOICE` is `caramel-2-female` or `caramel-2-male`, `TONE` is `normal`, `thinking`, `happy`, `excited`, `serious` or `shout`)
+- `scripts/compare-voices.sh`: time Caramel-2 against Kokoro and pocket-tts and score the whisper round trip on the speech-to-text fixtures
 - `[MODEL=whisper-base-en] scripts/stt.sh IN.wav`: print the transcript of one WAV
 - `scripts/run-trials.sh`: reproduce all renders into `out/`
 - `scripts/stt-trials.sh`: render the synthetic STT fixtures, then time and score (WER) each whisper model and alternate STT with TTS

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0 - 2026-12-17
+
+- feat: optional Caramel-2 engine. `CARAMEL=1 scripts/setup.sh` downloads the pinned weights
+  (sha256-checked, not committed) and the MLX runtime on Apple Silicon, or the PyTorch port
+  on other machines. `scripts/tts.sh caramel` reads `VOICE` and `TONE`. `scripts/compare-voices.sh`
+  times it against Kokoro and pocket-tts and scores the whisper round trip. The Mac listen and
+  the keep, default or drop decision are still open (#23)
+
 ## 0.5.1 - 2026-12-16
 
 - fix: the `serve.sh` warm-up made its temp file with `mktemp -t` and then used a different path
