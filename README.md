@@ -1,5 +1,9 @@
 # glxy-voice
 
+<p align="center">
+  <img src="assets/logo.jpg" alt="glxy-voice" width="280">
+</p>
+
 A voice for Galaxy agents, generated on your own machine. The aim is that when you talk with an
 agent directly, its replies are spoken on the fly in that agent's own voice, with no cloud speech
 service in between.
