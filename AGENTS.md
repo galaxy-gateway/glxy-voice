@@ -24,3 +24,14 @@ The repo is `galaxy-gateway/glxy-voice` (formerly `codyaverett/local-voice`).
 - Latency matters as much as quality here. When trying a model or setting, record the warm time to render one short sentence in `docs/trials.md`.
 - Keep whisper and Kokoro resident together: never start LocalAI with `--single-active-backend` or `--max-active-backends 1`.
 - No automated tests; verification is rendering a WAV and checking the HTTP status and `file` output. Audio quality needs a human listen (`afplay`).
+
+## Issue coordination (people and agents)
+
+People and several agents work issues across the galaxy-gateway org. Labels and assignees decide who works on what, so two workers do not pick up the same issue.
+
+- `agent-ok`: a person marked this issue as fine for agents to work.
+- `agent:in-progress`: an agent is working on this right now.
+- `human`: only people work this issue; agents stay off it.
+- `needs-info`: too vague to act on until open questions are answered.
+
+Before you pick up, work on, or open a pull request for an issue, read and follow the full rules in the [galaxy-gateway-issue-labels skill](https://github.com/galaxy-gateway/agent-stuff/blob/main/shared/skills/galaxy-gateway-issue-labels/SKILL.md) in agent-stuff. That file is the only full copy, so it is always current. If you cannot open it, do not work the issue: triage only.
