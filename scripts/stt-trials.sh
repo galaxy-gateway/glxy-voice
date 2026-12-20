@@ -1,5 +1,6 @@
 #!/bin/bash
 # Speech-to-text trials (docs/trials.md). Needs scripts/serve.sh running.
+# Caramel-2 against Kokoro and pocket-tts, including this round trip, is scripts/compare-voices.sh.
 # 1. Renders the synthetic fixtures in fixtures/stt/refs.tsv with Kokoro into out/stt/ (skips existing WAVs).
 # 2. Per whisper model: one warm-up, then transcribes every fixture with its audio length and wall time,
 #    and prints the word error rate against the references.

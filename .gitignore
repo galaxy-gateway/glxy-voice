@@ -7,3 +7,5 @@ configuration/
 data/
 # generated audio and logs
 out/
+__pycache__/
+*.pyc
